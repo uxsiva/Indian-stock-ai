@@ -3,27 +3,39 @@ import yfinance as yf
 import pandas as pd
 
 
+# Yahoo Finance ticker mapping
+INDEX_SYMBOLS = {
+    "NIFTY50": "^NSEI",
+    "NIFTY": "^NSEI",
+    "BANKNIFTY": "^NSEBANK",
+}
+
+
 def get_historical_data(
     symbol: str,
     period: str = "6mo",
     interval: str = "1d"
 ) -> pd.DataFrame:
     """
-    Retrieve historical NSE stock market data.
+    Retrieve historical NSE stock or index market data.
 
-    Example:
-        RELIANCE
-        TCS
-        INFY
-        HDFCBANK
+    Stocks:
+        RELIANCE, TCS, INFY, HDFCBANK
+
+    Indices:
+        NIFTY50, NIFTY, BANKNIFTY
     """
 
-    # Convert NSE symbol into Yahoo Finance format
-    ticker_symbol = f"{symbol.upper()}.NS"
+    symbol = symbol.upper().strip()
+
+    # Resolve index symbols or normal NSE stocks
+    ticker_symbol = INDEX_SYMBOLS.get(
+        symbol,
+        f"{symbol}.NS"
+    )
 
     print(f"Fetching market data for {ticker_symbol}...")
 
-    # Download historical market data
     stock = yf.Ticker(ticker_symbol)
 
     data = stock.history(
@@ -32,13 +44,11 @@ def get_historical_data(
         auto_adjust=False
     )
 
-    # Check whether data is available
     if data.empty:
         raise ValueError(
             f"No historical data available for {ticker_symbol}"
         )
 
-    # Remove incomplete candles
     required_columns = ["Open", "High", "Low", "Close", "Volume"]
 
     data = data.dropna(subset=required_columns)
@@ -52,7 +62,6 @@ def get_historical_data(
 
 
 if __name__ == "__main__":
-    # Test with Reliance Industries
     df = get_historical_data("RELIANCE")
 
     print("\nHistorical Market Data")

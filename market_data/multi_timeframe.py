@@ -3,25 +3,31 @@ import pandas as pd
 
 
 def analyze_timeframe(df: pd.DataFrame) -> dict:
-    """
-    Determine directional bias from a completed candle.
-    """
+    """Determine directional bias from the latest candle."""
 
     if df.empty:
         raise ValueError("No market data available")
-
-    row = df.iloc[-1]
 
     required = [
         "Close",
         "EMA_9",
         "EMA_21",
         "RSI_14",
-        "MACD_Histogram"
+        "MACD_Histogram",
     ]
 
-    if any(pd.isna(row[col]) for col in required):
-        return {"bias": "NEUTRAL", "reason": "Insufficient data"}
+    missing = [col for col in required if col not in df.columns]
+
+    if missing:
+        raise ValueError(f"Missing indicators: {missing}")
+
+    row = df.iloc[-1]
+
+    if row[required].isna().any():
+        return {
+            "bias": "NEUTRAL",
+            "reason": "Insufficient indicator data",
+        }
 
     bullish = (
         row["Close"] > row["EMA_9"]
@@ -38,18 +44,27 @@ def analyze_timeframe(df: pd.DataFrame) -> dict:
     )
 
     if bullish:
-        return {"bias": "BULLISH", "reason": "All trend conditions positive"}
+        return {
+            "bias": "BULLISH",
+            "reason": "All trend conditions positive",
+        }
 
     if bearish:
-        return {"bias": "BEARISH", "reason": "All trend conditions negative"}
+        return {
+            "bias": "BEARISH",
+            "reason": "All trend conditions negative",
+        }
 
-    return {"bias": "NEUTRAL", "reason": "Mixed indicator conditions"}
+    return {
+        "bias": "NEUTRAL",
+        "reason": "Mixed indicator conditions",
+    }
 
 
 def generate_multi_timeframe_analysis(
     daily: pd.DataFrame,
     fifteen_min: pd.DataFrame,
-    five_min: pd.DataFrame
+    five_min: pd.DataFrame,
 ) -> dict:
 
     daily_result = analyze_timeframe(daily)
@@ -85,6 +100,5 @@ def generate_multi_timeframe_analysis(
         "15m": fifteen_result,
         "5m": five_result,
         "overall_direction": direction,
-        "signal": signal
+        "signal": signal,
     }
-
